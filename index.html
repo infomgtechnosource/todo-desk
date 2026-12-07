@@ -723,7 +723,8 @@ const COLS=['upcoming','active','done'];
 /* renderer, lights, camera */
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;
-let pr=phone?1:Math.min(devicePixelRatio||1,1.75);
+/* phones draw at up to 2x so card text stays sharp; the scene is small and only redraws when something moves */
+let pr=Math.min(devicePixelRatio||1,phone?2:1.75);
 const scene=new THREE.Scene();
 const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.3;pm.dispose();
 const hemi=new THREE.HemisphereLight(0xfff4e4,0x6b4a2c,1.05);scene.add(hemi);
@@ -888,7 +889,7 @@ function placeCam(){cam.position.copy(base).addScaledVector(dirv,dist);cam.posit
 function fit(){
   const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  const narrow=w/h<1.15,ym=w<560?.84:.9;dirv.set(0,narrow?.93:.84,narrow?.37:.55).normalize();base.set(0,0,.2);
+  const narrow=w/h<1.15,ym=w<560?.84:.9;dirv.set(0,narrow?.97:.84,narrow?.26:.55).normalize();base.set(0,0,.2);
   const wasBig=big;big=w<560;if(big!==wasBig&&cards.size)sync();
   for(let pass=0;pass<4;pass++){
     let lo=3,hi=80;for(let it=0;it<26;it++){dist=(lo+hi)/2;placeCam();const ok=corners.every(p=>{v3.copy(p).project(cam);return Math.abs(v3.x)<.96&&Math.abs(v3.y)<ym});if(ok)hi=dist;else lo=dist}
@@ -934,7 +935,7 @@ function loop(now){
   const r=update(dt,now);
   if(r.mv||dirty||(r.pulse&&now-lastDraw>50)){
     renderer.render(scene,cam);placeChips();
-    if(r.mv&&!phone&&pr>1&&lastDraw&&now-lastDraw<100){ft.push(now-lastDraw);if(ft.length>=90){const avg=ft.reduce((a,b)=>a+b,0)/ft.length;ft=[];if(avg>22){pr=1;fit()}}}
+    if(r.mv&&pr>1.25&&lastDraw&&now-lastDraw<150){ft.push(now-lastDraw);if(ft.length>=90){const avg=ft.reduce((a,b)=>a+b,0)/ft.length;ft=[];if(avg>(phone?45:22)){pr=phone?1.5:1;fit()}}}
     lastDraw=now;dirty=false;
   }
 }
